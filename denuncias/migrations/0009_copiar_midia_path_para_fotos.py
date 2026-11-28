@@ -24,7 +24,7 @@ def voltar_para_midia_path(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('denuncias', '0008_fotos'),
+        ('denuncias', '0008_denunciafoto'),
     ]
 
     operations = [
