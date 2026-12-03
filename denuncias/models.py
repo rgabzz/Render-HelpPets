@@ -92,6 +92,10 @@ class Denuncias(models.Model):
     def __str__(self):
         return self.titulo_caixinha
 
+    class Meta:
+        verbose_name = "Denúncia"
+        verbose_name_plural = "Denúncias"
+
 
 
 class DenunciaFoto(models.Model):
