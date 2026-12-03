@@ -28,6 +28,10 @@ class Animal(models.Model):
     )
     criado_em = models.DateTimeField(null=False, default=timezone.now)
 
+    class Meta:
+        verbose_name = "Animal"
+        verbose_name_plural = "Animais"
+
 class Adocao(models.Model):
     animal = models.ForeignKey(
             'adocoes.Animal',
@@ -51,6 +55,10 @@ class Adocao(models.Model):
         )
        
     data_adocao = models.DateTimeField(null=False, default=timezone.now)
+
+    class Meta:
+        verbose_name = "Adoção"
+        verbose_name_plural = "Adoções"
 
 class AnimalFoto(models.Model):
     """Uma foto de um animal para adoção. Cada animal pode ter várias."""
