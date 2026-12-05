@@ -8,10 +8,18 @@ from django.db import transaction
 from adocoes.models import Animal,Adocao,AnimalFoto
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from midias.storage import enviar_fotos, checar_limite, criar_fotos
+from rest_framework.pagination import PageNumberPagination
+
+class FeedPagination(PageNumberPagination):
+    page_size = 20                      
+    page_size_query_param = 'page_size' 
+    max_page_size = 50                  
+
 
 class AnimalViewset(viewsets.ModelViewSet):
     serializer_class = AnimalSerializer
     queryset = Animal.objects.all().prefetch_related('fotos')
+    pagination_class = FeedPagination
 
     # multipart para enviar as fotos; JSON continua valendo (ex.: PATCH sem foto)
     parser_classes = [MultiPartParser, FormParser, JSONParser]

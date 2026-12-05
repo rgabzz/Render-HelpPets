@@ -51,7 +51,9 @@ animal, a condição precisa ser só o "dono" (obj.ong.usuario == request.user).
 -----------------------------------
 
 ---------- Listar (GET /animais/) ----------
-Retorna uma lista com todos os animais cadastrados para adoção.
+Retorna os animais cadastrados para adoção, PAGINADOS e ordenados do mais novo para o
+mais antigo (criado_em decrescente; em caso de empate, id decrescente). É a rota usada
+para montar o feed.
 
 Suporta filtros via query params (DjangoFilterBackend):
 - ?especie=Cachorro
@@ -60,34 +62,57 @@ Suporta filtros via query params (DjangoFilterBackend):
 - ?status_adocao=disponivel
 - ?cidade=Apodi   (filtra pela cidade do usuário dono da ONG)
 
-Exemplo: GET /animais/?especie=Cachorro&status_adocao=disponivel
+Suporta paginação via query params:
+- ?page=2          -> número da página (começa em 1; padrão 1)
+- ?page_size=20    -> quantidade de animais por página (padrão 10, máximo 50)
 
-a API vai devolver uma lista de objetos, no formato:
-[
-  {
-    "id": 1,
-    "nome": "Rex",
-    "especie": "Cachorro",
-    "raca": "Vira-lata",
-    "idade": "2 anos",
-    "descricao": "Animal dócil, gosta de crianças",
-    "status_adocao": "disponivel",
-    "ong": 1,
-    "criado_em": "2026-08-05T14:35:00Z",
-    "fotos": [
-      {
-        "id": 4,
-        "url": "https://xxxx.supabase.co/storage/v1/object/public/pet-photos/animais/1/a1b2c3.webp",
-        "ordem": 1
-      },
-      {
-        "id": 5,
-        "url": "https://xxxx.supabase.co/storage/v1/object/public/pet-photos/animais/1/d4e5f6.webp",
-        "ordem": 2
-      }
-    ]
-  }
-]
+Os filtros e a paginação podem ser combinados.
+Exemplo: GET /animais/?status_adocao=disponivel&cidade=Apodi&page=2
+
+ATENÇÃO: a resposta NÃO é mais um array puro. É um objeto de paginação, no formato:
+{
+  "count": 37,
+  "next": "https://SEU-APP.onrender.com/animais/?page=2",
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "nome": "Rex",
+      "especie": "Cachorro",
+      "raca": "Vira-lata",
+      "idade": "2 anos",
+      "descricao": "Animal dócil, gosta de crianças",
+      "status_adocao": "disponivel",
+      "ong": 1,
+      "criado_em": "2026-08-05T14:35:00Z",
+      "fotos": [
+        {
+          "id": 4,
+          "url": "https://xxxx.supabase.co/storage/v1/object/public/pet-photos/animais/1/a1b2c3.webp",
+          "ordem": 1
+        },
+        {
+          "id": 5,
+          "url": "https://xxxx.supabase.co/storage/v1/object/public/pet-photos/animais/1/d4e5f6.webp",
+          "ordem": 2
+        }
+      ]
+    }
+  ]
+}
+
+Campos da paginação:
+- "count"    -> total de animais que batem com os filtros (somando todas as páginas)
+- "next"     -> URL da próxima página, ou null quando esta é a última
+- "previous" -> URL da página anterior, ou null quando esta é a primeira
+- "results"  -> lista de animais DESTA página (é aqui que está o que antes era a resposta inteira)
+
+Como montar o feed (scroll infinito):
+- Abra o feed pedindo ?page=1 e guarde "results" numa lista.
+- Quando o usuário chegar perto do fim da tela, peça a página seguinte (page + 1) e SOME
+  o novo "results" à lista que já está na tela.
+- Pare de pedir quando "next" vier null.
+- Pedir uma página que não existe (ex.: ?page=999) devolve 404 {"detail": "Página inválida."}.
 
 "fotos" é sempre uma LISTA já ordenada (de 0 a 4 itens; animais antigos podem não ter foto).
 A foto de ordem 1 é a capa: para o card da listagem, use fotos[0].url (se a lista estiver
