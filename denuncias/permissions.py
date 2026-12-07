@@ -31,6 +31,6 @@ class DenunciasPermission(permissions.BasePermission):
         if request.method == 'PUT' or  request.method == 'PATCH': 
             return perm_ong or perm_dono or perm_admin
 
-        # 3. DELETE - Apenas Superuser
-        if request.method == 'DELETE': 
-            return perm_admin
+        # 3. DELETE - Usuário que criou a denúncia ou Superuser
+        if request.method == 'DELETE':
+            return perm_admin or (perm_dono and obj.status == 'aberto')

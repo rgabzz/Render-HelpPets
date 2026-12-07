@@ -33,9 +33,9 @@ class AnimalPermissions(permissions.BasePermission):
         if request.method == 'PUT' or  request.method == 'PATCH': 
             return perm_dono or perm_admin
 
-        # 3. DELETE - Apenas Superuser
-        if request.method == 'DELETE': 
-            return perm_admin
+        # 3. DELETE - ONG dona (só se estiver disponível) ou Superuser
+        if request.method == 'DELETE':
+            return perm_admin or (perm_dono and obj.status_adocao == 'disponivel')
         
 class AdocoesPermissions(permissions.BasePermission):    
 
