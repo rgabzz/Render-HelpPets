@@ -422,15 +422,34 @@ a API vai devolver uma lista de objetos, no formato:
   {
     "id": 4,
     "animal": 1,
+    "animal_nome": "Rex",
     "usuario": 3,
     "respostas": {
       "motivo": "Quero um companheiro",
       "moradia": "Casa com quintal"
     },
     "status": "pendente",
-    "criado_em": "2026-08-05T14:35:00Z"
+    "criado_em": "2026-08-05T14:35:00Z",
+    "contato_ong": null
   }
 ]
+
+AVISO DE APROVAÇÃO (como o usuário descobre que foi aprovado):
+- "status" muda para "aprovada" quando a ONG aprova. O app do usuário consulta
+  GET /solicitacoes-adocao/?status=aprovada e avisa quando aparece uma aprovação nova.
+  (A API não envia push: quem avisa é o app, ao abrir/atualizar.)
+- "contato_ong" só vem preenchido quando o status é "aprovada" E quem está consultando é
+  quem fez o pedido. Para a ONG, o admin e em qualquer outro status ele vem null.
+  Formato quando preenchido:
+    "contato_ong": {
+      "nome": "Patas Unidas",
+      "descricao": "ONG de Apodi",
+      "telefone": "84999990000",
+      "email": "ong@exemplo.com",
+      "instagram": "@patas",
+      "endereco": "Rua 1"
+    }
+- "animal_nome" é só leitura, para o app montar a mensagem sem buscar o animal.
 ------------------------------------------------
 
 ---------- Criar (POST /solicitacoes-adocao/) ----------

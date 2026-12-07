@@ -85,7 +85,7 @@ class AdocaoViewset(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated,AdocoesPermissions]
 
 class SolicitacaoAdocaoViewset(viewsets.ModelViewSet):
-    queryset = SolicitacaoAdocao.objects.select_related('animal__ong', 'usuario')
+    queryset = SolicitacaoAdocao.objects.select_related('animal__ong__usuario', 'usuario')
     permission_classes = [permissions.IsAuthenticated, SolicitacaoAdocaoPermissions]
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['animal', 'status']

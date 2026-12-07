@@ -33,10 +33,34 @@ class AdocaoSerializer(serializers.ModelSerializer):
         read_only_fields = ['ong']
 
 class SolicitacaoAdocaoSerializer(serializers.ModelSerializer):
+    animal_nome = serializers.CharField(source='animal.nome', read_only=True)
+    contato_ong = serializers.SerializerMethodField()
+
     class Meta:
         model = SolicitacaoAdocao
-        fields = ['id', 'animal', 'usuario', 'respostas', 'status', 'criado_em']
+        fields = ['id', 'animal', 'animal_nome', 'usuario', 'respostas', 'status', 'criado_em', 'contato_ong']
         read_only_fields = ['usuario', 'status', 'criado_em']
+
+    def get_contato_ong(self, obj):
+        """
+        Contato da ONG, para o usuário falar com ela depois da aprovação.
+        Só aparece quando a solicitação está "aprovada" e SOMENTE para quem fez o pedido
+        (para a ONG, o admin e qualquer outro caso vem null).
+        """
+        request = self.context.get('request')
+        if request is None or obj.status != 'aprovada' or obj.usuario_id != request.user.id:
+            return None
+
+        ong = obj.animal.ong
+        responsavel = ong.usuario
+        return {
+            'nome': responsavel.get_full_name().strip() or responsavel.username,
+            'descricao': ong.descricao,
+            'telefone': responsavel.telefone,
+            'email': responsavel.email,
+            'instagram': ong.instagram,
+            'endereco': ong.endereco,
+        }
 
     def validate_respostas(self, value):
         if not isinstance(value, dict) or not value:

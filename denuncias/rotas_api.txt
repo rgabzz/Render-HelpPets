@@ -23,20 +23,37 @@ Content-Type (ATENÇÃO: mudou por causa do envio de fotos):
   gerar sozinho, pois ele inclui o "boundary" que separa os campos. Se for escrito à mão,
   o envio falha.
 
-Regras da DenunciasPermission (checadas por objeto, não pra lista):
-- GET /denuncias/{id}/ (detalhar)  -> só ONG, o dono (usuario da denúncia) ou admin
-- PUT / PATCH /denuncias/{id}/     -> só ONG, o dono (usuario da denúncia) ou admin
-- DELETE /denuncias/{id}/          -> só admin (is_superuser)
+REGIÃO DA ONG: é a cidade cadastrada no usuário dono da ONG (a mesma regra do filtro
+?cidade= dos animais). Uma denúncia é "da região da ONG" quando a cidade dela é igual à
+cidade da ONG (sem diferenciar maiúsculas/minúsculas) ou quando a ONG já assumiu o atendimento.
+
+Quem enxerga o quê (a listagem E o detalhe já vêm filtrados pela view):
+- usuário comum -> só as denúncias que ele mesmo criou
+- ONG           -> as denúncias da própria região, as que ela já assumiu e as que ela mesma criou
+- admin         -> todas
+Denúncia que a pessoa não pode ver retorna 404 (nas rotas com {id}).
+
+Regras da DenunciasPermission (checadas por objeto):
+- GET /denuncias/{id}/ (detalhar)  -> o dono, a ONG da região ou admin
+- PUT / PATCH /denuncias/{id}/     -> a ONG da região ou admin; o dono SÓ enquanto o status
+                                      for "aberto" (depois que a ONG assume, o dono não edita mais)
+- DELETE /denuncias/{id}/          -> a ONG da região (para apagar denúncia falsa, em qualquer
+                                      status) ou admin; o dono SÓ enquanto o status for "aberto"
 - POST /denuncias/                 -> qualquer usuário autenticado pode criar
 
-Obs importante: GET /denuncias/ (listagem) NÃO é filtrado por essas regras —
-permissão de objeto só é checada em rotas de detalhe/edição/remoção (com {id}).
-Ou seja, a listagem continua retornando todas as denúncias pra qualquer
-usuário autenticado, mesmo que ele não seja dono/ONG/admin de cada uma.
+Quem pode mexer em "status" e "ong" (o fluxo do atendimento):
+- O dono da denúncia NUNCA altera "status" nem "ong": a tentativa retorna 403
+  ("Somente a ONG responsável pode alterar o atendimento desta denúncia.").
+- A ONG da região assume a denúncia enviando o PRÓPRIO id em "ong" junto com
+  "status": "atendimento" (de "aberto" para "atendimento") e depois finaliza
+  ("atendimento" -> "finalizado", só a ONG que assumiu). Outras transições retornam 403.
+- Admin pode tudo.
 -----------------------------------
 
 ---------- Listar (GET /denuncias/) ----------
-Retorna uma lista com todas as denúncias cadastradas.
+Retorna uma lista (sem paginação) com as denúncias que a pessoa pode ver:
+as dela (usuário comum), as da região dela (ONG) ou todas (admin).
+Veja "Quem enxerga o quê" lá em cima.
 
 Suporta filtros via query params (DjangoFilterBackend):
 - ?cidade=Apodi
@@ -232,7 +249,18 @@ a API vai devolver o objeto atualizado, com a lista "fotos" completa.
 ---------- Atualizar parcial (PATCH /denuncias/{id}/) ----------
 Front end envia só o que mudou.
 
-Sem foto nova -> application/json, por exemplo:
+Sem foto nova -> application/json. Dois usos principais:
+
+1) O DONO corrigindo a própria denúncia (só enquanto estiver "aberto"):
+{
+  "tipo_animal": "Gato",
+  "quantidade": 2,
+  "condicao": ["Machucado", "Sangrando"],
+  "descricao": "Descrição corrigida"
+}
+   Enviar "status" ou "ong" aqui retorna 403.
+
+2) A ONG da região assumindo o atendimento:
 {
   "status": "atendimento",
   "ong": 2
@@ -258,6 +286,9 @@ a API vai devolver o objeto com os dados atualizados:
 
 ---------- Remover (DELETE /denuncias/{id}/) ----------
 Remove a denúncia e as linhas de foto dela. Retorna 204 No Content em caso de sucesso.
+Quem pode: a ONG da região da denúncia (em qualquer status, é o caminho para apagar
+denúncia falsa), o admin, e o dono enquanto o status for "aberto".
+Dono depois que a ONG assumiu recebe 403; ONG de outra região recebe 404.
 (Os arquivos das fotos continuam guardados no storage; só deixam de aparecer na API.)
 ----------------------------------------------------------
 

@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Q
 from denuncias.models import Denuncias, DenunciaFoto
 from denuncias.serializers import DenunciasSerializer
 from django_filters.rest_framework import DjangoFilterBackend
@@ -6,7 +7,7 @@ from rest_framework import viewsets,generics
 from rest_framework import permissions
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from .filters import DenunciasFilter
-from .permissions import DenunciasPermission
+from .permissions import DenunciasPermission, cidade_da_ong
 from midias.storage import enviar_fotos, checar_limite, criar_fotos
 
 class DenunciasViewset(viewsets.ModelViewSet):
@@ -19,6 +20,28 @@ class DenunciasViewset(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
 
     filterset_class = DenunciasFilter
+
+    def get_queryset(self):
+        """
+        Cada perfil enxerga só o que pode mexer:
+        - admin: todas as denúncias
+        - ONG: as da própria região (cidade do usuário da ONG), as que ela já assumiu e as que ela mesma criou
+        - usuário comum: só as dele
+        """
+        queryset = super().get_queryset()
+        user = self.request.user
+
+        if user.is_superuser:
+            return queryset
+
+        if getattr(user, 'tipo', None) == 'ong':
+            filtro = Q(usuario=user) | Q(ong__usuario=user)
+            cidade = cidade_da_ong(user)
+            if cidade:
+                filtro |= Q(cidade__iexact=cidade)
+            return queryset.filter(filtro)
+
+        return queryset.filter(usuario=user)
 
     def perform_create(self, serializer):
         # bloqueia o usuario de poder colocar a denuncia ja com uma ong pre pronta, alem de proibir alguem de colocar outro id de usuario apra aquela denuncia
