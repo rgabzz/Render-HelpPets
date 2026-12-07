@@ -202,11 +202,12 @@ class Command(BaseCommand):
 
         animais_criados = {}
         for dados in animais_info:
-            animal, created = Animal.objects.get_or_create(
-                nome=dados["nome"],
-                ong=dados["ong"],
-                defaults=dados,
-            )
+            # filter().first() em vez de get_or_create: se já existirem animais repetidos
+            # com o mesmo nome/ONG (ex.: cadastrados pelo app), não estoura MultipleObjectsReturned.
+            animal = Animal.objects.filter(nome=dados["nome"], ong=dados["ong"]).order_by("id").first()
+            created = animal is None
+            if created:
+                animal = Animal.objects.create(**dados)
             if created:
                 self.stdout.write(self.style.SUCCESS(f"  -> Animal criado: {dados['nome']}"))
             animais_criados[dados["nome"]] = animal
