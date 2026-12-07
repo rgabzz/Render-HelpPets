@@ -67,6 +67,28 @@ a API vai devolver:
   "access": "TOKEN_DE_ACESSO",
   "refresh": "TOKEN_DE_REFRESH"
 }
+
+Validade: access = 30 minutos, refresh = 7 dias.
+------------------------------------------------
+
+----------- Renovar o access (POST /login/refresh/) ----------
+Rota pública (AllowAny), não precisa do header Authorization.
+Use quando uma rota autenticada responder 401 (access vencido).
+
+Front end envia:
+{
+  "refresh": "TOKEN_DE_REFRESH"
+}
+
+a API vai devolver (o refresh também é trocado: guarde o novo e descarte o antigo):
+{
+  "access": "NOVO_TOKEN_DE_ACESSO",
+  "refresh": "NOVO_TOKEN_DE_REFRESH"
+}
+
+Refresh vencido, inválido ou já usado (401): o usuário precisa fazer login de novo.
+Cada refresh só pode ser usado uma vez (BLACKLIST_AFTER_ROTATION).
+Enquanto o usuário abrir o app ao menos uma vez a cada 7 dias, a sessão continua.
 ------------------------------------------------
 
 ============================================================
