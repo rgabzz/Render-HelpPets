@@ -18,6 +18,23 @@ class Animal(models.Model):
 
     descricao = models.TextField(max_length=255, )
 
+    # Perfil detalhado (todos opcionais: animais antigos ficam em branco)
+    SEXO = (('macho', 'macho'), ('femea', 'femea'))
+    PORTE = (('pequeno', 'pequeno'), ('medio', 'medio'), ('grande', 'grande'))
+    SIM_NAO = (('sim', 'sim'), ('nao', 'nao'))
+    SIM_NAO_PARCIAL = (('sim', 'sim'), ('parcial', 'parcial'), ('nao', 'nao'))
+
+    sexo = models.CharField(max_length=10, choices=SEXO, blank=True, default='')
+    porte = models.CharField(max_length=10, choices=PORTE, blank=True, default='')
+    vacinado = models.CharField(max_length=10, choices=SIM_NAO_PARCIAL, blank=True, default='')
+    castrado = models.CharField(max_length=10, choices=SIM_NAO, blank=True, default='')
+    vermifugado = models.CharField(max_length=10, choices=SIM_NAO_PARCIAL, blank=True, default='')
+    condicoes_saude = models.CharField(max_length=255, blank=True, default='')
+    cuidados = models.CharField(max_length=255, blank=True, default='')
+    # Traços separados por vírgula, ex.: "Dócil, Brincalhão"
+    personalidade = models.CharField(max_length=255, blank=True, default='')
+    historia = models.TextField(max_length=1000, blank=True, default='')
+
     status_adocao = models.CharField(max_length=50, choices=STATUS)
     
     ong = models.ForeignKey(

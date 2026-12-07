@@ -140,6 +140,15 @@ Campos do formulário:
   idade            = 2 anos                   <- opcional (default "Desconhecido")
   descricao        = Animal dócil, gosta de crianças   <- obrigatório
   status_adocao    = disponivel               <- obrigatório (disponivel | em_processo | adotado)
+  sexo             = macho | femea            <- opcional
+  porte            = pequeno | medio | grande <- opcional
+  vacinado         = sim | parcial | nao      <- opcional
+  castrado         = sim | nao                <- opcional
+  vermifugado      = sim | parcial | nao      <- opcional
+  condicoes_saude  = texto (até 255)          <- opcional
+  cuidados         = texto (até 255)          <- opcional
+  personalidade    = "Dócil, Brincalhão"      <- opcional (traços separados por vírgula, até 255)
+  historia         = texto (até 1000)         <- opcional
   fotos            = (arquivo de imagem)      <- OBRIGATÓRIO: de 1 a 4 arquivos
   fotos            = (arquivo de imagem)      <- repetir o MESMO campo "fotos" 1 vez por imagem
 
