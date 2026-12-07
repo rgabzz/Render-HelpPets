@@ -31,6 +31,7 @@ class Animal(models.Model):
     class Meta:
         verbose_name = "Animal"
         verbose_name_plural = "Animais"
+        ordering = ['-criado_em', '-id']
 
 class Adocao(models.Model):
     animal = models.ForeignKey(

@@ -20,7 +20,7 @@ class FeedPagination(PageNumberPagination):
 
 class AnimalViewset(viewsets.ModelViewSet):
     serializer_class = AnimalSerializer
-    queryset = Animal.objects.all().prefetch_related('fotos')
+    queryset = Animal.objects.all().prefetch_related('fotos').order_by('-criado_em', '-id')
     pagination_class = FeedPagination
 
     # multipart para enviar as fotos; JSON continua valendo (ex.: PATCH sem foto)
