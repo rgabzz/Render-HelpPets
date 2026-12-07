@@ -1,5 +1,5 @@
 from django.contrib import admin
-from adocoes.models import Adocao,Animal,AnimalFoto
+from adocoes.models import Adocao,Animal,AnimalFoto,SolicitacaoAdocao
 
 class AnimalFotoInline(admin.TabularInline):
     model = AnimalFoto
@@ -44,5 +44,11 @@ class VisualizarAdocoes(admin.ModelAdmin):
     list_per_page = 10
     search_fields = ('animal','ong','ong','usuario',)
 
+class VisualizarSolicitacoes(admin.ModelAdmin):
+    list_display = ('id', 'animal', 'usuario', 'status', 'criado_em',)
+    list_filter = ('status',)
+    list_per_page = 10
+
+admin.site.register(SolicitacaoAdocao, VisualizarSolicitacoes)
 admin.site.register(Adocao, VisualizarAdocoes)
 admin.site.register(Animal, VisualizarAnimal)
