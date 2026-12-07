@@ -12,6 +12,12 @@
     PUT    /adocoes/{id}/
     PATCH  /adocoes/{id}/
     DELETE /adocoes/{id}/
+
+    GET    /solicitacoes-adocao/
+    POST   /solicitacoes-adocao/
+    GET    /solicitacoes-adocao/{id}/
+    PATCH  /solicitacoes-adocao/{id}/
+    DELETE /solicitacoes-adocao/{id}/
 ---------------------
 
 ============================================================
@@ -42,7 +48,10 @@ Regras da AnimalPermissions:
                                       (mesmo que não seja a ONG dona daquele
                                       animal específico) — checa por objeto,
                                       só na rota de detalhe/edição, não na listagem
-- DELETE /animais/{id}/           -> só admin (is_superuser)
+- DELETE /animais/{id}/           -> admin (is_superuser) apaga sempre.
+                                      A ONG dona (obj.ong.usuario == request.user) só apaga
+                                      se o animal estiver "disponivel"; "em_processo" e
+                                      "adotado" retornam 403. Outras ONGs e usuários: 403.
 
 Obs: como a regra de PUT/PATCH libera "dono OU qualquer ONG", na prática
 qualquer ONG cadastrada consegue editar animais de outras ONGs, não só os
@@ -255,6 +264,8 @@ a API vai devolver o objeto com os dados atualizados, incluindo a lista "fotos".
 
 ---------- Remover (DELETE /animais/{id}/) ----------
 Remove o animal e as linhas de foto dele. Retorna 204 No Content em caso de sucesso.
+Quem pode: admin (sempre) e a ONG dona, só com o animal "disponivel" (senão 403).
+Atenção: apagar o animal também apaga as adoções e as solicitações de adoção dele (CASCADE).
 (Os arquivos das fotos continuam guardados no storage; só deixam de aparecer na API.)
 ----------------------------------------------------------
 
@@ -355,3 +366,132 @@ Remove o registro de adoção. Retorna 204 No Content em caso de sucesso.
   pois o campo usa on_delete=SET_NULL)
 - usuario: id do usuário que adotou (pode ficar null se o usuário for
   deletado, pois o campo usa on_delete=SET_NULL)
+
+============================================================
+                    SOLICITAÇÃO DE ADOÇÃO
+============================================================
+
+O que é: o pedido de adoção que o usuário faz pelo formulário do app ("Quero conhecer").
+Não confundir com /adocoes/, que registra uma adoção JÁ realizada (só ONG ou admin).
+
+---------- Autenticação e Permissões ----------
+Todas as rotas de /solicitacoes-adocao/ exigem usuário autenticado
+(permissions.IsAuthenticated) e passam pela permissão SolicitacaoAdocaoPermissions.
+
+Headers obrigatórios:
+- Authorization: Bearer TOKEN_DE_ACESSO
+- Content-Type: application/json
+
+Métodos disponíveis: GET, POST, PATCH e DELETE (não existe PUT).
+
+Quem enxerga o quê (a listagem JÁ é filtrada pela view, ao contrário de /adocoes/):
+- usuário comum -> só as solicitações que ele mesmo fez
+- ONG           -> as solicitações dos animais dela (e as que ela mesma fez, se houver)
+- admin         -> todas
+Solicitação que a pessoa não pode ver retorna 404 no detalhe (não aparece pra ela).
+
+Regras da SolicitacaoAdocaoPermissions:
+- POST /solicitacoes-adocao/ (criar)          -> qualquer usuário autenticado
+- GET /solicitacoes-adocao/{id}/ (detalhar)   -> ONG dona do animal, quem pediu ou admin
+- PATCH /solicitacoes-adocao/{id}/            -> ONG dona do animal ou admin (só muda o "status")
+- DELETE /solicitacoes-adocao/{id}/           -> quem pediu, SÓ enquanto "pendente" (cancelar),
+                                                 ou admin
+-----------------------------------
+
+---------- Listar (GET /solicitacoes-adocao/) ----------
+Retorna a lista (sem paginação), da mais nova para a mais antiga, já respeitando
+as regras de visibilidade acima.
+
+Suporta filtros via query params (DjangoFilterBackend):
+- ?animal=1
+- ?status=pendente
+
+Exemplo (ONG vendo os pedidos de um animal): GET /solicitacoes-adocao/?animal=1&status=pendente
+
+a API vai devolver uma lista de objetos, no formato:
+[
+  {
+    "id": 4,
+    "animal": 1,
+    "usuario": 3,
+    "respostas": {
+      "motivo": "Quero um companheiro",
+      "moradia": "Casa com quintal"
+    },
+    "status": "pendente",
+    "criado_em": "2026-08-05T14:35:00Z"
+  }
+]
+------------------------------------------------
+
+---------- Criar (POST /solicitacoes-adocao/) ----------
+Front end envia:
+{
+  "animal": 1,
+  "respostas": {
+    "motivo": "Quero um companheiro",
+    "moradia": "Casa com quintal"
+  }
+}
+
+- animal    -> id do animal (obrigatório)
+- respostas -> objeto JSON com as respostas do formulário (obrigatório, não pode ser vazio
+               nem lista; até 20000 caracteres). A API guarda exatamente o que o app enviar.
+
+Campos preenchidos pela API (qualquer valor enviado pro app nesses campos é ignorado):
+- usuario   -> o usuário logado
+- status    -> sempre começa como "pendente"
+- criado_em -> data/hora atual
+
+Sucesso: 201 Created, com o objeto criado no mesmo formato do GET.
+
+Erros comuns (400 Bad Request, corpo em JSON):
+- {"animal": ["Este animal não está disponível para adoção."]}
+      -> o animal está "em_processo" ou "adotado"
+- {"animal": ["Você já registrou um pedido para este animal."]}
+      -> só existe 1 solicitação por usuário para cada animal (vale também se foi recusada)
+- {"animal": ["A ONG não pode solicitar a adoção do próprio animal."]}
+- {"respostas": ["Envie as respostas do formulário."]}
+      -> respostas vazias ou que não são um objeto
+- {"respostas": ["As respostas são grandes demais."]}
+- {"animal": ["Pk inválido ..."]}  -> animal inexistente
+------------------------------------------------
+
+---------- Detalhar (GET /solicitacoes-adocao/{id}/) ----------
+Retorna uma solicitação, no mesmo formato do item da listagem.
+Só quem pode ver (ONG dona do animal, quem pediu ou admin); outros recebem 404.
+--------------------------------------------------------
+
+---------- Atualizar parcial (PATCH /solicitacoes-adocao/{id}/) ----------
+A ONG dona do animal (ou admin) aprova ou recusa o pedido. Front end envia:
+{
+  "status": "aprovada"
+}
+
+- status: aceita apenas "pendente", "aprovada" ou "recusada"
+- Só o "status" pode ser alterado: "animal", "usuario" e "respostas" enviados aqui são ignorados.
+- Aprovar NÃO muda a situação do animal sozinho: a ONG continua trocando o
+  "status_adocao" do animal (PATCH /animais/{id}/) pra "em_processo" ou "adotado".
+
+a API vai devolver o objeto completo, com o status atualizado.
+Quem pediu tentando alterar recebe 403; outra ONG recebe 404.
+--------------------------------------------------------------------------
+
+---------- Remover (DELETE /solicitacoes-adocao/{id}/) ----------
+Cancela a solicitação. Retorna 204 No Content em caso de sucesso.
+- Quem pediu só consegue enquanto o status for "pendente" (depois de aprovada ou
+  recusada recebe 403).
+- Admin consegue sempre.
+- A ONG dona do animal NÃO apaga (ela aprova ou recusa pelo PATCH).
+Como existe 1 solicitação por usuário por animal, cancelar libera o usuário a pedir de novo.
+------------------------------------------------------------------
+
+---------- Observações sobre os campos ----------
+- animal: id do animal (se o animal for apagado, as solicitações dele são apagadas junto,
+  pois o campo usa on_delete=CASCADE)
+- usuario: id de quem pediu, preenchido pela API (se o usuário for apagado, as solicitações
+  dele também, on_delete=CASCADE)
+- respostas: JSON livre com as respostas do formulário (o app define as chaves)
+- status: "pendente" (padrão), "aprovada" ou "recusada"
+- criado_em: data/hora em que o pedido foi feito
+----------------------------------------------------

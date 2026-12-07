@@ -1,11 +1,13 @@
-from adocoes.serializers import AnimalSerializer,AdocaoSerializer
+from adocoes.serializers import AnimalSerializer,AdocaoSerializer, SolicitacaoAdocaoSerializer, SolicitacaoStatusSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets,generics
 from rest_framework import permissions
 from .filters import AnimalFilters
-from .permissions import AdocoesPermissions, AnimalPermissions
-from django.db import transaction
-from adocoes.models import Animal,Adocao,AnimalFoto
+from .permissions import AdocoesPermissions, AnimalPermissions, SolicitacaoAdocaoPermissions
+from django.db import transaction, IntegrityError
+from django.db.models import Q
+from rest_framework import serializers
+from adocoes.models import Animal,Adocao,AnimalFoto, SolicitacaoAdocao
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from midias.storage import enviar_fotos, checar_limite, criar_fotos
 from rest_framework.pagination import PageNumberPagination
@@ -81,3 +83,28 @@ class AdocaoViewset(viewsets.ModelViewSet):
             serializer.save(ong=ong)
 
     permission_classes = [permissions.IsAuthenticated,AdocoesPermissions]
+
+class SolicitacaoAdocaoViewset(viewsets.ModelViewSet):
+    queryset = SolicitacaoAdocao.objects.select_related('animal__ong', 'usuario')
+    permission_classes = [permissions.IsAuthenticated, SolicitacaoAdocaoPermissions]
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['animal', 'status']
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser:
+            return self.queryset
+        # Usuário vê os dele; ONG vê também os pedidos dos animais dela.
+        return self.queryset.filter(Q(animal__ong__usuario=user) | Q(usuario=user))
+
+    def get_serializer_class(self):
+        if self.action in ('update', 'partial_update'):
+            return SolicitacaoStatusSerializer
+        return SolicitacaoAdocaoSerializer
+
+    def perform_create(self, serializer):
+        try:
+            serializer.save(usuario=self.request.user)
+        except IntegrityError:
+            raise serializers.ValidationError({'animal': 'Você já registrou um pedido para este animal.'})

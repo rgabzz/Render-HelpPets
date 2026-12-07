@@ -69,3 +69,24 @@ class AdocoesPermissions(permissions.BasePermission):
         # 2. PUT, PATCH e DELETE - Apenas Admins
         if request.method in ('PUT','PATCH','DELETE'): 
             return perm_admin
+
+class SolicitacaoAdocaoPermissions(permissions.BasePermission):
+
+    def has_object_permission(self, request, view, obj):
+        perm_dono_animal = (obj.animal.ong.usuario_id == request.user.id)
+        perm_solicitante = (obj.usuario_id == request.user.id)
+        perm_admin = request.user.is_superuser
+
+        # GET - ONG dona do animal, quem pediu e Superuser
+        if request.method in permissions.SAFE_METHODS:
+            return perm_dono_animal or perm_solicitante or perm_admin
+
+        # PATCH - ONG dona do animal (aprovar/recusar) ou Superuser
+        if request.method in ('PUT', 'PATCH'):
+            return perm_dono_animal or perm_admin
+
+        # DELETE - Quem pediu, enquanto pendente (cancelar), ou Superuser
+        if request.method == 'DELETE':
+            return perm_admin or (perm_solicitante and obj.status == 'pendente')
+
+        return False

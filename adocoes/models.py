@@ -77,3 +77,26 @@ class AnimalFoto(models.Model):
 
     def __str__(self):
         return f'Foto {self.ordem} do animal {self.animal_id}'
+
+class SolicitacaoAdocao(models.Model):
+    """Pedido de adoção feito por um usuário para um animal (o formulário do app)."""
+
+    STATUS = (
+        ('pendente', 'pendente'),
+        ('aprovada', 'aprovada'),
+        ('recusada', 'recusada'),
+    )
+
+    animal = models.ForeignKey('adocoes.Animal', on_delete=models.CASCADE, related_name='solicitacoes')
+    usuario = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='solicitacoes_adocao')
+    respostas = models.JSONField()  # respostas do formulário, como o app envia
+    status = models.CharField(max_length=20, choices=STATUS, default='pendente')
+    criado_em = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Solicitação de adoção"
+        verbose_name_plural = "Solicitações de adoção"
+        ordering = ['-criado_em']
+        constraints = [
+            models.UniqueConstraint(fields=['animal', 'usuario'], name='uma_solicitacao_por_animal_e_usuario'),
+        ]
