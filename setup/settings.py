@@ -196,7 +196,10 @@ REST_FRAMEWORK = {
 from datetime import timedelta
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=7), # minutes=30
+    # Access curto: se vazar, vale por pouco tempo. O app renova sozinho com o refresh (POST /login/refresh/).
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    # Refresh longo + rotação: cada renovação devolve um refresh novo de 7 dias e invalida o anterior,
+    # então quem abre o app pelo menos 1 vez a cada 7 dias continua logado.
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
