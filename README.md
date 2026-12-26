@@ -164,7 +164,7 @@ Mais detalhes de campos e respostas estão nos arquivos `rotas_api.txt` de cada 
 - [ ] Remoção de fotos pela API
 
 ## Licença
-MIT. Veja [LICENSE](LICENSE).
+Software proprietário. Todos os direitos reservados. Veja LICENSE.
 
 ## Autores
 **Riedson Gabriel** · [GitHub](https://github.com/rgabzz) · [LinkedIn](https://www.linkedin.com/in/riedson-gabriel-pereira-brasil-monteiro-081a9637a/) \
